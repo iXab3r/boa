@@ -375,6 +375,8 @@ impl JsObject {
 ///
 /// E.g. `ObjectData::string`
 pub(crate) const ORDINARY_INTERNAL_METHODS: InternalObjectMethods = InternalObjectMethods {
+    is_host: false,
+    is_host_array: false,
     __get_prototype_of__: ordinary_get_prototype_of,
     __set_prototype_of__: ordinary_set_prototype_of,
     __is_extensible__: ordinary_is_extensible,
@@ -401,6 +403,11 @@ pub(crate) const ORDINARY_INTERNAL_METHODS: InternalObjectMethods = InternalObje
 #[derive(Debug, Clone, Copy)]
 #[allow(clippy::type_complexity, clippy::struct_field_names)]
 pub struct InternalObjectMethods {
+    /// Whether this is a [`HostObject`](super::HostObject).
+    pub(crate) is_host: bool,
+
+    /// Whether this is a host object that scripts see as an array.
+    pub(crate) is_host_array: bool,
     pub(crate) __get_prototype_of__: fn(&JsObject, &mut Context) -> JsResult<JsPrototype>,
     pub(crate) __set_prototype_of__: fn(&JsObject, JsPrototype, &mut Context) -> JsResult<bool>,
     pub(crate) __is_extensible__: fn(&JsObject, &mut Context) -> JsResult<bool>,

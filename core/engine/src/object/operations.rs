@@ -850,7 +850,7 @@ impl JsObject {
         // It is implemented for JsObject for convenience.
 
         // 2. If argument is an Array exotic object, return true.
-        if self.is_array() {
+        if self.is_array() || self.vtable().is_host_array {
             return Ok(true);
         }
 

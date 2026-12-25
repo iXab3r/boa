@@ -46,6 +46,8 @@ pub struct Proxy {
 impl JsData for Proxy {
     fn internal_methods(&self) -> &'static InternalObjectMethods {
         static BASIC: InternalObjectMethods = InternalObjectMethods {
+            is_host: false,
+            is_host_array: false,
             __get_prototype_of__: proxy_exotic_get_prototype_of,
             __set_prototype_of__: proxy_exotic_set_prototype_of,
             __is_extensible__: proxy_exotic_is_extensible,

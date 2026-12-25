@@ -5,7 +5,8 @@
 use super::{
     JsPrototype, NativeObject, Object, ObjectData, PrivateName, PropertyMap,
     internal_methods::{InternalObjectMethods, ORDINARY_INTERNAL_METHODS},
-    shape::RootShape,
+    property_map::IndexedProperties,
+    shape::{RootShape, Shape},
 };
 use crate::{
     Context, JsData, JsResult, JsString, JsSymbol, JsValue,
@@ -253,6 +254,23 @@ impl JsObject {
         });
 
         JsObject { inner }
+    }
+
+    /// Creates an object without properties. Its shape names the prototype.
+    pub(crate) fn from_shape_and_data<T: NativeObject>(shape: Shape, data: T) -> JsObject {
+        let vtable = data.internal_methods();
+        JsObject {
+            inner: Gc::new(VTableObject {
+                object: GcRefCell::new(Object {
+                    data: ObjectData::new(data),
+                    properties: PropertyMap::new(shape, IndexedProperties::default()),
+                    extensible: true,
+                    private_elements: ThinVec::new(),
+                }),
+                vtable,
+            }),
+        }
+        .upcast()
     }
 
     /// Downcasts the object's inner data if the object is of type `T`.
