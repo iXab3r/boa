@@ -139,7 +139,33 @@ impl JsValue {
                         .into());
                 }
                 seen_objects.insert(obj.clone());
-                let mut value_by_prop_key = |property_key, context: &mut Context| {
+                // The properties of a host object are not stored in it.
+                let is_host = obj.vtable().is_host;
+                if is_host && !obj.vtable().is_host_array {
+                    let mut map = Map::new();
+                    for key in obj.own_property_keys(context)? {
+                        let name = match &key {
+                            PropertyKey::String(name) => name.to_std_string_escaped(),
+                            PropertyKey::Index(index) => index.get().to_string(),
+                            PropertyKey::Symbol(_) => continue,
+                        };
+                        let value = obj.get(key, context)?;
+                        // A method is a function, which JSON has no place for.
+                        if value.is_callable() {
+                            continue;
+                        }
+                        if let Some(value) = value.to_json_inner(context, seen_objects)? {
+                            map.insert(name, value);
+                        }
+                    }
+                    seen_objects.remove(&obj);
+                    return Ok(Some(Value::Object(map)));
+                }
+                let mut value_by_prop_key = |property_key: PropertyKey, context: &mut Context| {
+                    if is_host {
+                        let value = obj.get(property_key, context)?;
+                        return value.to_json_inner(context, seen_objects);
+                    }
                     obj.borrow()
                         .properties()
                         .get(&property_key)
@@ -150,7 +176,7 @@ impl JsValue {
                         .unwrap_or(Ok(Some(Value::Null)))
                 };
 
-                if obj.is_array() {
+                if obj.is_array() || obj.vtable().is_host_array {
                     let len = obj.length_of_array_like(context)?;
                     let mut arr = Vec::with_capacity(len as usize);
 

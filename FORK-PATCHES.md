@@ -5,7 +5,7 @@ Base: `337a3668a0dc86dd401ea20906e782249a64a228` (tag `v0.22`, crates 0.22.0).
 Branches: `main` = base + the changes below; `upstream` = mirror of boa-dev/boa `main`.
 Full diff: [`v0.22...main`](https://github.com/iXab3r/boa/compare/337a3668a0dc86dd401ea20906e782249a64a228...main).
 
-Only the five changes below remain. Commit `3ed647f5` removed an earlier copy of these notes and
+Only the six changes below remain. Commit `3ed647f5` removed an earlier copy of these notes and
 changes no code. Keep the summary list in README.md in sync with this file.
 
 | Change | Commits | Upstream status |
@@ -14,6 +14,7 @@ changes no code. Keep the summary list in README.md in sync with this file.
 | [Host-call operand release](#host-call-operand-release) | `54426b70` | Not proposed: [maintainers close AI-assisted PRs](#upstream-proposals); covered by the closed [#5564](https://github.com/boa-dev/boa/pull/5564) |
 | [Module namespace tracing](#module-namespace-tracing) | `9a82346f` | Not proposed: [maintainers close AI-assisted PRs](#upstream-proposals); same fix as the closed [#5561](https://github.com/boa-dev/boa/pull/5561) |
 | [Value stack on unwinding](#value-stack-on-unwinding) | `fd527950` | Not proposed: [maintainers close AI-assisted PRs](#upstream-proposals); port of the closed [#5564](https://github.com/boa-dev/boa/pull/5564) and [#5563](https://github.com/boa-dev/boa/pull/5563) |
+| [Host objects](#host-objects) | `object/host.rs` and its users in `object` | Not proposed: [maintainers close AI-assisted PRs](#upstream-proposals) |
 | [Crate identity alignment](#crate-identity-alignment) | `1de91fb9` (engine manifest), `5e9ff9bb` | Fork only: needed for embedding, not an upstream bug |
 
 GitHub Actions is disabled in this fork; evidence comes from local runs.
@@ -88,6 +89,19 @@ GitHub Actions is disabled in this fork; evidence comes from local runs.
   `cargo fmt --check`; test262 `language`, `built-ins`, `annexB`, `intl402` against `dfe4cb03` with no
   difference (one `Atomics.notify` agent test differed in the parallel run and passed 20 of 20 runs
   alone on both builds). EyeAuras.Scripting `cargo test --locked --workspace` passes on `ed1eda72`.
+
+## Host objects
+
+- Why: a host that shows its own data to scripts had two ways to do it. Accessor properties take one
+  allocation per object and two storage slots per property, even when a script reads one of them. A
+  `Proxy` runs a trap, a descriptor object and the invariant checks for every key. The engine has cheaper
+  objects for its own types, but their internal methods were crate-private.
+- What: `core/engine/src/object/host.rs` adds the `HostObject` trait, `HostShape` and `host_methods`.
+  A type of the embedder answers for its own properties; everything else behaves like an ordinary object.
+  `InternalObjectMethods` is exported by name with private fields and has the flags `is_host`, for
+  `JsValue::to_json`, and `is_host_array`, for `IsArray`. New embedder types need no change in the engine.
+- Verified: `core/engine/tests/host_objects.rs` covers reads, writes, enumeration, refused changes, added
+  properties, arrays and inline caches shared with ordinary objects.
 
 ## Crate identity alignment
 

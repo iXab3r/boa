@@ -29,6 +29,7 @@ use std::{
 #[cfg(test)]
 mod tests;
 
+mod host;
 pub(crate) mod internal_methods;
 
 pub mod builtins;
@@ -42,6 +43,8 @@ pub mod shape;
 pub(crate) use builtins::*;
 
 pub use datatypes::JsData;
+pub use host::{HostObject, HostShape, HostWrite, host_methods};
+pub use internal_methods::InternalObjectMethods;
 pub use jsobject::*;
 
 /// Const `constructor`, usually set on prototypes as a key to point to their respective constructor object.
